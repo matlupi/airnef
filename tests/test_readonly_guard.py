@@ -3,6 +3,8 @@
 # refuses every MTP operation that could change the camera.
 #
 
+import struct
+
 import pytest
 
 import camera_readonly_test as crt
@@ -95,3 +97,83 @@ def test_safe_options_are_accepted_by_airnefcmd(tmp_path):
 	assert crt.UNHANDLED_EXCEPTION_MARKER not in outputText
 	assert exitCode != 0
 	assert traceText == ''
+
+
+#
+# object handle trimming (one file per card)
+#
+
+FOLDER_HANDLES = (0x11004000, 0x1119c000)
+
+def packHandles(handles):
+	return struct.pack('<I' + 'I'*len(handles), len(handles), *handles)
+
+def unpackHandles(data):
+	(count,) = struct.unpack('<I', data[0:4])
+	return list(struct.unpack('<' + 'I'*count, data[4:4+count*4]))
+
+def packObjectInfo(handle):
+	objectFormat = mtpdef.MTP_OBJFORMAT_Assocation if handle in FOLDER_HANDLES else 0x3801
+	return struct.pack('<IH', 0x00010001, objectFormat) + b'\x00' * 46
+
+
+def makeTrimmingGuard(monkeypatch, tmp_path, cameraHandles, maxFilesPerCard):
+	opsSent = []
+	def fakeRealExecMtpOp(s, mtpOp, cmdArgsPacked=b'', *args, **kwargs):
+		opsSent.append(mtpOp)
+		if mtpOp == mtpdef.MTP_OP_GetObjectHandles:
+			return mtpwifi.MtpTcpCmdResult(0x2001, 0, packHandles(cameraHandles))
+		if mtpOp == mtpdef.MTP_OP_GetObjectInfo:
+			(handle,) = struct.unpack('<I', cmdArgsPacked)
+			return mtpwifi.MtpTcpCmdResult(0x2001, 0, packObjectInfo(handle))
+		return mtpwifi.MtpTcpCmdResult(0x2001, 0, b'')
+	monkeypatch.setattr(mtpwifi, 'execMtpOp', fakeRealExecMtpOp)
+	guarded = crt.installGuard(str(tmp_path / 'trace.txt'), maxFilesPerCard)
+	return (guarded, opsSent)
+
+
+def getHandlesThroughGuard(guarded):
+	result = guarded(None, mtpdef.MTP_OP_GetObjectHandles, struct.pack('<III', 0x00010001, 0, 0))
+	return unpackHandles(result.dataReceived)
+
+
+def test_handle_list_is_trimmed_to_last_file(monkeypatch, tmp_path):
+	cameraHandles = list(FOLDER_HANDLES) + list(range(0x20000001, 0x20000001 + 540))
+	(guarded, opsSent) = makeTrimmingGuard(monkeypatch, tmp_path, cameraHandles, 1)
+	assert getHandlesThroughGuard(guarded) == [cameraHandles[-1]]
+	assert opsSent.count(mtpdef.MTP_OP_GetObjectInfo) == 1
+
+
+def test_trimming_skips_folders_at_the_end_of_the_list(monkeypatch, tmp_path):
+	cameraHandles = [0x20000001, 0x20000002] + list(FOLDER_HANDLES)
+	(guarded, opsSent) = makeTrimmingGuard(monkeypatch, tmp_path, cameraHandles, 1)
+	assert getHandlesThroughGuard(guarded) == [0x20000002]
+
+
+def test_trimming_keeps_camera_order_for_more_than_one_file(monkeypatch, tmp_path):
+	cameraHandles = list(FOLDER_HANDLES) + [0x20000001, 0x20000002, 0x20000003]
+	(guarded, opsSent) = makeTrimmingGuard(monkeypatch, tmp_path, cameraHandles, 2)
+	assert getHandlesThroughGuard(guarded) == [0x20000002, 0x20000003]
+
+
+@pytest.mark.parametrize('cameraHandles', [[], list(FOLDER_HANDLES)], ids=['empty card', 'folders only'])
+def test_trimming_a_card_without_files_gives_an_empty_list(monkeypatch, tmp_path, cameraHandles):
+	(guarded, opsSent) = makeTrimmingGuard(monkeypatch, tmp_path, cameraHandles, 1)
+	assert getHandlesThroughGuard(guarded) == []
+
+
+def test_handle_list_is_untouched_without_trimming(monkeypatch, tmp_path):
+	cameraHandles = list(FOLDER_HANDLES) + [0x20000001, 0x20000002]
+	(guarded, opsSent) = makeTrimmingGuard(monkeypatch, tmp_path, cameraHandles, 0)
+	assert getHandlesThroughGuard(guarded) == cameraHandles
+	assert opsSent == [mtpdef.MTP_OP_GetObjectHandles]
+
+
+@pytest.mark.parametrize('bitmapText, expectedSlots', [
+	('[cardsPresentBitmap=0x0001]', ['first']),
+	('[cardsPresentBitmap=0x0002]', ['second']),
+	('[cardsPresentBitmap=0x0003]', ['first', 'second']),
+	('no storage line at all', []),
+])
+def test_card_slots_are_read_from_airnefcmd_output(bitmapText, expectedSlots):
+	assert crt.parseCardSlots("storageId to be used for this invocation: 00010001 " + bitmapText) == expectedSlots

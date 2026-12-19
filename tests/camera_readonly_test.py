@@ -11,6 +11,10 @@
 # not on a read-only allowlist is refused before a single byte of it is
 # sent to the camera.
 #
+# By default the guard also trims the camera's object list to the last file
+# on each card, so the run time does not grow with the number of photos on
+# the card. --allphotos turns the trimming off.
+#
 # Usage (computer already joined to the camera's Wifi network), either
 # directly or through pytest with 'pytest --camera':
 #
@@ -28,6 +32,7 @@ import platform
 import re
 import runpy
 import shutil
+import struct
 import subprocess
 import sys
 import threading
@@ -79,6 +84,7 @@ SAFE_ARGS = [
 MAX_AUTO_DOWNLOAD_FILES = 20
 MAX_AUTO_DOWNLOAD_BYTES = 1024 * 1024 * 1024
 
+CARDS_PRESENT_RE = re.compile(r'cardsPresentBitmap=0x([0-9a-fA-F]+)')
 LISTING_LINE_RE = re.compile(r'^(\d\d/\d\d/\d\d \d\d:\d\d:\d\d [AP]M)\s+([\d,]+) (\S.*)$')
 BLOCKED_MARKER = 'BLOCKED'
 
@@ -98,7 +104,7 @@ class BlockedMtpOpError(Exception):
 #############################################################################
 #
 
-def installGuard(traceFilename):
+def installGuard(traceFilename, maxFilesPerCard=0):
 	sys.path.insert(0, REPO_DIR)
 	import mtpdef
 	import mtpwifi
@@ -122,14 +128,39 @@ def installGuard(traceFilename):
 			trace("FAILED  {:s} - {:s}: {:s}".format(opDesc, type(e).__name__, str(e)))
 			raise
 		trace("OK      {:s} - {:d} data bytes".format(opDesc, len(result.dataReceived)))
+		if mtpOp == mtpdef.MTP_OP_GetObjectHandles and maxFilesPerCard > 0:
+			result = trimObjectHandles(s, result)
 		return result
+
+	#
+	# replaces the handle list in a MTP_OP_GetObjectHandles result with the last
+	# maxFilesPerCard handles that are files. airnefcmd asks the camera for the
+	# info of every handle it is given, which is what makes a session slow on a
+	# full card. folders are left out because airnefcmd fetches the parent
+	# folders of a file by itself
+	#
+	def trimObjectHandles(s, result):
+		data = result.dataReceived
+		(countHandles,) = struct.unpack('<I', data[0:4])
+		handles = struct.unpack('<' + 'I'*countHandles, data[4:4+countHandles*4])
+		keptHandles = []
+		for handle in reversed(handles):
+			infoResult = realExecMtpOp(s, mtpdef.MTP_OP_GetObjectInfo, struct.pack('<I', handle))
+			(objectFormat,) = struct.unpack('<H', infoResult.dataReceived[4:6])
+			trace("OK      MTP_OP_GetObjectInfo - handle 0x{:08x} checked by guard, format 0x{:04x}".format(handle, objectFormat))
+			if objectFormat != mtpdef.MTP_OBJFORMAT_Assocation:
+				keptHandles.insert(0, handle)
+				if len(keptHandles) >= maxFilesPerCard:
+					break
+		trace("TRIMMED object handle list from {:d} to {:d} handle(s)".format(countHandles, len(keptHandles)))
+		return result._replace(dataReceived=struct.pack('<I' + 'I'*len(keptHandles), len(keptHandles), *keptHandles))
 
 	mtpwifi.execMtpOp = guardedExecMtpOp
 	return guardedExecMtpOp
 
 
-def runGuardedChild(traceFilename, airnefArgs):
-	installGuard(traceFilename)
+def runGuardedChild(traceFilename, maxFilesPerCard, airnefArgs):
+	installGuard(traceFilename, maxFilesPerCard)
 	sys.argv = [AIRNEFCMD] + airnefArgs
 	runpy.run_path(AIRNEFCMD, run_name='__main__')
 
@@ -175,10 +206,10 @@ def appDataLogFilename():
 #
 # runs one guarded airnefcmd session. returns (exitCode, outputText, traceText)
 #
-def runStep(report, stepName, airnefArgs, timeoutSecs, fCheckResult=True):
+def runStep(report, stepName, airnefArgs, timeoutSecs, fCheckResult=True, maxFilesPerCard=0):
 	outputFilename = os.path.join(report.resultsDir, stepName + '.output.txt')
 	traceFilename = os.path.join(report.resultsDir, stepName + '.mtp-trace.txt')
-	cmd = [sys.executable, os.path.abspath(__file__), '--guarded-child', traceFilename, '--'] + airnefArgs
+	cmd = [sys.executable, os.path.abspath(__file__), '--guarded-child', traceFilename, str(maxFilesPerCard), '--'] + airnefArgs
 	report.say("")
 	report.say("=== {:s}".format(stepName))
 	report.say("  airnefcmd args: {:s}".format(" ".join(airnefArgs)))
@@ -256,43 +287,27 @@ def findLocalFiles(rootDir):
 	return found
 
 
-def runCameraTest(args):
-	resultsDir = os.path.join(REPO_DIR, 'tests', 'results', time.strftime("%Y%m%d-%H%M%S"))
-	os.makedirs(resultsDir)
-	report = Report(resultsDir)
-	report.say("airnef read-only camera test")
-	report.say("  python:  {:s}".format(sys.version.replace("\n", " ")))
-	report.say("  system:  {:s}".format(platform.platform()))
-	report.say("  results: {:s}".format(resultsDir))
-	try:
-		gitRev = subprocess.check_output(['git', 'describe', '--always', '--dirty'], cwd=REPO_DIR, stderr=subprocess.DEVNULL).decode().strip()
-	except Exception:
-		gitRev = "unknown"
-	report.say("  git rev: {:s}".format(gitRev))
-
-	commonArgs = list(SAFE_ARGS)
-	commonArgs += ['--connecttimeout', str(args.connecttimeout)]
-	if args.ipaddress:
-		commonArgs += ['--ipaddress', args.ipaddress]
-
-	def finish():
-		report.say("")
-		report.say("RESULT: {:s}".format("ALL CHECKS PASSED" if report.failures == 0 else "{:d} CHECK(S) FAILED".format(report.failures)))
-		report.say("Send back the whole directory: {:s}".format(resultsDir))
-		report.write()
-		return 0 if report.failures == 0 else 1
+#
+# runs the listing, thumbnail and download sessions against one card slot
+#
+def runCardSteps(report, args, commonArgs, slot, maxFilesPerCard):
+	prefix = slot + '-'
+	slotArgs = commonArgs + ['--slot', slot]
 
 	#
-	# step 1: full listing of the card
+	# step 1: listing of the card
 	#
-	(exitCode, outputText, traceText) = runStep(report, '1-listfiles-all', commonArgs + ['--action', 'listfiles'], args.listtimeout)
+	stepName = prefix + '1-listfiles-all'
+	(exitCode, outputText, traceText) = runStep(report, stepName, slotArgs + ['--action', 'listfiles'], args.listtimeout, maxFilesPerCard=maxFilesPerCard)
 	if exitCode != 0:
-		report.say("  Could not list the camera - skipping the remaining steps.")
-		return finish()
+		report.say("  Could not list this card - skipping its remaining steps.")
+		return
 	allEntries = parseListing(outputText)
-	if not report.check(len(allEntries) > 0, "1-listfiles-all: listing contains at least one file (found {:d})".format(len(allEntries))):
-		report.say("  Nothing on the card to test with - skipping the remaining steps.")
-		return finish()
+	if not report.check(len(allEntries) > 0, "{:s}: listing contains at least one file (found {:d})".format(stepName, len(allEntries))):
+		report.say("  Nothing on this card to test with - skipping its remaining steps.")
+		return
+	if maxFilesPerCard > 0:
+		report.check(len(allEntries) <= maxFilesPerCard, "{:s}: listing limited to {:d} file(s) per card (found {:d})".format(stepName, maxFilesPerCard, len(allEntries)))
 
 	#
 	# pick the subset used for the transfer steps: the newest capture, unless
@@ -310,15 +325,16 @@ def runCameraTest(args):
 	#
 	# step 2: listing again with the date filter
 	#
-	(exitCode, outputText, traceText) = runStep(report, '2-listfiles-filtered', commonArgs + ['--action', 'listfiles'] + filterArgs, args.listtimeout)
+	stepName = prefix + '2-listfiles-filtered'
+	(exitCode, outputText, traceText) = runStep(report, stepName, slotArgs + ['--action', 'listfiles'] + filterArgs, args.listtimeout, maxFilesPerCard=maxFilesPerCard)
 	subsetEntries = parseListing(outputText) if exitCode == 0 else []
 	subsetBytes = sum(entry[1] for entry in subsetEntries)
-	report.check(len(subsetEntries) > 0, "2-listfiles-filtered: date filter selects at least one file (found {:d}, {:,} bytes)".format(len(subsetEntries), subsetBytes))
+	report.check(len(subsetEntries) > 0, "{:s}: date filter selects at least one file (found {:d}, {:,} bytes)".format(stepName, len(subsetEntries), subsetBytes))
 	if not args.startdate:
 		allPaths = set(entry[2] for entry in allEntries)
-		report.check(all(entry[2] in allPaths for entry in subsetEntries), "2-listfiles-filtered: every filtered file is also in the full listing")
+		report.check(all(entry[2] in allPaths for entry in subsetEntries), "{:s}: every filtered file is also in the full listing".format(stepName))
 	if not subsetEntries:
-		return finish()
+		return
 	for entry in subsetEntries:
 		report.say("    {:13,}  {:s}".format(entry[1], entry[2]))
 	time.sleep(args.pausesecs)
@@ -326,10 +342,11 @@ def runCameraTest(args):
 	#
 	# steps 3 and 4: thumbnails of the subset
 	#
-	for (stepName, action) in (('3-getsmallthumbs', 'getsmallthumbs'), ('4-getlargethumbs', 'getlargethumbs')):
-		outputDir = os.path.join(resultsDir, stepName)
+	for (stepSuffix, action) in (('3-getsmallthumbs', 'getsmallthumbs'), ('4-getlargethumbs', 'getlargethumbs')):
+		stepName = prefix + stepSuffix
+		outputDir = os.path.join(report.resultsDir, stepName)
 		os.makedirs(outputDir)
-		(exitCode, outputText, traceText) = runStep(report, stepName, commonArgs + ['--action', action, '--outputdir', outputDir] + filterArgs, args.transfertimeout)
+		(exitCode, outputText, traceText) = runStep(report, stepName, slotArgs + ['--action', action, '--outputdir', outputDir] + filterArgs, args.transfertimeout, maxFilesPerCard=maxFilesPerCard)
 		localFiles = findLocalFiles(outputDir)
 		countLocalFiles = sum(len(paths) for paths in localFiles.values())
 		emptyFiles = [path for paths in localFiles.values() for path in paths if os.path.getsize(path) == 0]
@@ -342,19 +359,19 @@ def runCameraTest(args):
 	#
 	# step 5: full download of the subset, verified against the listed sizes
 	#
+	stepName = prefix + '5-getfiles'
 	if args.skipdownload:
 		report.say("")
-		report.say("=== 5-getfiles skipped (--skipdownload)")
-		return finish()
+		report.say("=== {:s} skipped (--skipdownload)".format(stepName))
+		return
 	if not args.startdate and (len(subsetEntries) > MAX_AUTO_DOWNLOAD_FILES or subsetBytes > MAX_AUTO_DOWNLOAD_BYTES):
 		report.say("")
-		report.say("=== 5-getfiles skipped: subset is {:d} files / {:,} bytes, above the automatic limit.".format(len(subsetEntries), subsetBytes))
+		report.say("=== {:s} skipped: subset is {:d} files / {:,} bytes, above the automatic limit.".format(stepName, len(subsetEntries), subsetBytes))
 		report.say("    Re-run with an explicit --startdate to download anyway.")
-		return finish()
-	stepName = '5-getfiles'
-	outputDir = os.path.join(resultsDir, stepName)
+		return
+	outputDir = os.path.join(report.resultsDir, stepName)
 	os.makedirs(outputDir)
-	(exitCode, outputText, traceText) = runStep(report, stepName, commonArgs + ['--action', 'getfiles', '--outputdir', outputDir] + filterArgs, args.transfertimeout)
+	(exitCode, outputText, traceText) = runStep(report, stepName, slotArgs + ['--action', 'getfiles', '--outputdir', outputDir] + filterArgs, args.transfertimeout, maxFilesPerCard=maxFilesPerCard)
 	localFiles = findLocalFiles(outputDir)
 	for (captureEpoch, sizeBytes, cameraPath) in subsetEntries:
 		baseName = cameraPathBasename(cameraPath)
@@ -365,6 +382,66 @@ def runCameraTest(args):
 	if not args.keepdownloads:
 		shutil.rmtree(outputDir, ignore_errors=True)
 		report.say("  downloaded files deleted from this computer after verification (use --keepdownloads to keep them)")
+	time.sleep(args.pausesecs)
+
+
+#
+# returns the airnefcmd --slot values of the populated card slots, read from
+# the debug output of an airnefcmd session
+#
+def parseCardSlots(outputText):
+	match = CARDS_PRESENT_RE.search(outputText)
+	if not match:
+		return []
+	cardsPresentBitmap = int(match.group(1), 16)
+	return [slot for (bit, slot) in ((0x1, 'first'), (0x2, 'second')) if cardsPresentBitmap & bit]
+
+
+def runCameraTest(args):
+	startTime = time.time()
+	resultsDir = os.path.join(REPO_DIR, 'tests', 'results', time.strftime("%Y%m%d-%H%M%S"))
+	os.makedirs(resultsDir)
+	report = Report(resultsDir)
+	maxFilesPerCard = 0 if args.allphotos else 1
+	report.say("airnef read-only camera test")
+	report.say("  python:  {:s}".format(sys.version.replace("\n", " ")))
+	report.say("  system:  {:s}".format(platform.platform()))
+	report.say("  results: {:s}".format(resultsDir))
+	try:
+		gitRev = subprocess.check_output(['git', 'describe', '--always', '--dirty'], cwd=REPO_DIR, stderr=subprocess.DEVNULL).decode().strip()
+	except Exception:
+		gitRev = "unknown"
+	report.say("  git rev: {:s}".format(gitRev))
+	report.say("  scope:   {:s}".format("every file on each card (--allphotos)" if args.allphotos else "last file on each card"))
+
+	commonArgs = list(SAFE_ARGS)
+	commonArgs += ['--connecttimeout', str(args.connecttimeout)]
+	if args.ipaddress:
+		commonArgs += ['--ipaddress', args.ipaddress]
+
+	def finish():
+		report.say("")
+		report.say("Duration: {:.0f} seconds".format(time.time() - startTime))
+		report.say("RESULT: {:s}".format("ALL CHECKS PASSED" if report.failures == 0 else "{:d} CHECK(S) FAILED".format(report.failures)))
+		report.say("Send back the whole directory: {:s}".format(resultsDir))
+		report.write()
+		return 0 if report.failures == 0 else 1
+
+	#
+	# find out which card slots are populated. always trimmed to one file,
+	# since only the storage information is of interest here
+	#
+	(exitCode, outputText, traceText) = runStep(report, '0-probe-cards', commonArgs + ['--action', 'listfiles'], args.listtimeout, maxFilesPerCard=1)
+	if exitCode != 0:
+		report.say("  Could not reach the camera - skipping the remaining steps.")
+		return finish()
+	slots = parseCardSlots(outputText)
+	if not report.check(len(slots) > 0, "0-probe-cards: found populated card slot(s): {:s}".format(", ".join(slots) if slots else "none")):
+		return finish()
+
+	for slot in slots:
+		time.sleep(args.pausesecs)
+		runCardSteps(report, args, commonArgs, slot, maxFilesPerCard)
 	return finish()
 
 
@@ -372,6 +449,7 @@ def buildArgParser():
 	parser = argparse.ArgumentParser(description='Offline, read-only smoke test of airnefcmd against a real camera.')
 	parser.add_argument('--ipaddress', help='IP address of camera. Default is airnefcmd\'s own default (192.168.1.1)', default=None)
 	parser.add_argument('--startdate', help='Limit the thumbnail/download steps to captures on or after this date, "mm/dd/yy" or "mm/dd/yy hh:mm:ss". Default is the newest capture on the card', default=None)
+	parser.add_argument('--allphotos', help='Let airnefcmd enumerate every file on the card instead of only the last one. Run time then grows with the number of photos', action='store_true')
 	parser.add_argument('--skipdownload', help='Skip the full-size download step', action='store_true')
 	parser.add_argument('--keepdownloads', help='Keep the full-size files downloaded in step 5 instead of deleting them after verification', action='store_true')
 	parser.add_argument('--connecttimeout', help='Seconds to wait for the camera connection. Default is %(default)s', type=int, default=10)
@@ -382,8 +460,8 @@ def buildArgParser():
 
 
 def main():
-	if len(sys.argv) >= 4 and sys.argv[1] == '--guarded-child' and sys.argv[3] == '--':
-		runGuardedChild(sys.argv[2], sys.argv[4:])
+	if len(sys.argv) >= 5 and sys.argv[1] == '--guarded-child' and sys.argv[4] == '--':
+		runGuardedChild(sys.argv[2], int(sys.argv[3]), sys.argv[5:])
 		return 0
 	return runCameraTest(buildArgParser().parse_args())
 
