@@ -2016,7 +2016,7 @@ def generateUniqueFilename(origFilenameWithPath):
 # 		
 def promptWithSingleKeyResponse(promptStr, validKeyListStr):
 	while True:
-		key = raw_input(promptStr).upper()
+		key = six.moves.input(promptStr).upper()
 		if key and validKeyListStr.upper().find(key.upper()) != -1:
 			return key			
 
