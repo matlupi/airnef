@@ -271,7 +271,7 @@ def createTestRenameDict():
 	renameDict['downloadDateEpoch'] = time.time()
 	renameDict['filename'] = "DSC_0014.sthumb.jpg"
 	renameDict['capturefilename'] = "DSC_0014.NEF"
-	renameDict['path'] = "c:\pics"
+	renameDict['path'] = "c:\\pics"
 	renameDict['camerafolder'] = "100D7200"
 	renameDict['slotnumber'] = 1
 	renameDict['captureDateEpoch'] = time.time()
