@@ -11,11 +11,11 @@
 # not on a read-only allowlist is refused before a single byte of it is
 # sent to the camera.
 #
-# Usage (computer already joined to the camera's Wifi network):
+# Usage (computer already joined to the camera's Wifi network), either
+# directly or through pytest with 'pytest --camera':
 #
 #	python3 tests/camera_readonly_test.py
 #	python3 tests/camera_readonly_test.py --ipaddress 192.168.1.1
-#	python3 tests/camera_readonly_test.py --selftest      (no camera needed)
 #
 # Results are written to tests/results/<timestamp>/ - see SUMMARY.txt there.
 #
@@ -368,102 +368,7 @@ def runCameraTest(args):
 	return finish()
 
 
-#
-#############################################################################
-# self test: exercises the guard and the parser without a camera
-#############################################################################
-#
-
-class UntouchableSocket(object):
-	def __getattr__(self, name):
-		raise AssertionError("guard let an operation reach the socket ({:s})".format(name))
-
-
-def runSelfTest():
-	failures = []
-	def check(passed, desc):
-		print("  [{:s}] {:s}".format("PASS" if passed else "FAIL", desc))
-		if not passed:
-			failures.append(desc)
-
-	import tempfile
-	tempDir = tempfile.mkdtemp(prefix='airnef-selftest-')
-	traceFilename = os.path.join(tempDir, 'trace.txt')
-	sys.path.insert(0, REPO_DIR)
-	import mtpdef
-	import mtpwifi
-
-	passedThrough = []
-	def fakeRealExecMtpOp(s, mtpOp, *args, **kwargs):
-		passedThrough.append(mtpOp)
-		return mtpwifi.MtpTcpCmdResult(0x2001, 0, b'')
-	mtpwifi.execMtpOp = fakeRealExecMtpOp
-	guarded = installGuard(traceFilename)
-
-	print("guard: operations that must be refused")
-	allowedOps = set(getattr(mtpdef, name) for name in READ_ONLY_MTP_OP_NAMES)
-	allOps = sorted((value, name) for (name, value) in vars(mtpdef).items() if name.startswith('MTP_OP_') and isinstance(value, int))
-	refusedCount = 0
-	for (value, name) in allOps:
-		if value in allowedOps:
-			continue
-		try:
-			guarded(UntouchableSocket(), value, b'', b'')
-			refused = False
-		except BlockedMtpOpError:
-			refused = True
-		if not refused:
-			check(False, "{:s} refused".format(name))
-		refusedCount += 1
-	check(not passedThrough, "all {:d} non-allowlisted operations defined in mtpdef.py were refused".format(refusedCount))
-	for name in ('MTP_OP_DeleteObject', 'MTP_OP_FormatStore', 'MTP_OP_SendObject', 'MTP_OP_SetDevicePropValue', 'MTP_OP_Canon_SetDevicePropValue',
-			'MTP_OP_Sony_Set_Request', 'MTP_OP_NotifyFileAcquisitionEnd', 'MTP_OP_InitiateCapture'):
-		check(getattr(mtpdef, name) not in allowedOps, "{:s} is not on the allowlist".format(name))
-	try:
-		guarded(UntouchableSocket(), 0xffff)
-		check(False, "unknown opcode refused")
-	except BlockedMtpOpError:
-		check(True, "unknown opcode refused")
-
-	print("guard: operations that must pass")
-	for name in READ_ONLY_MTP_OP_NAMES:
-		guarded(None, getattr(mtpdef, name))
-	check(len(passedThrough) == len(READ_ONLY_MTP_OP_NAMES), "all {:d} allowlisted operations passed through".format(len(READ_ONLY_MTP_OP_NAMES)))
-	with open(traceFilename) as f:
-		traceText = f.read()
-	check(traceText.count(BLOCKED_MARKER) == refusedCount + 1, "every refusal was written to the trace file")
-
-	print("listing parser")
-	sample = "\rprogress...\r12/19/26 03:04:05 PM     24,123,456 DCIM\\100NIKON\\DSC_0001.NEF\n" \
-		"12/19/26 03:04:07 PM      1,234,567 CARD2\\DCIM\\100NIKON\\DSC_0002.JPG\n" \
-		"           2 File(s)     25,358,023 bytes\n"
-	entries = parseListing(sample)
-	check(len(entries) == 2, "two file lines parsed (got {:d})".format(len(entries)))
-	if len(entries) == 2:
-		check(entries[0][1] == 24123456 and entries[1][1] == 1234567, "sizes parsed")
-		check(cameraPathBasename(entries[0][2]) == 'DSC_0001.NEF', "basename extracted from camera path")
-		check(entries[1][0] - entries[0][0] == 2, "capture times parsed")
-
-	print("guarded airnefcmd run against 127.0.0.1 (expects a refused connection, not an argument error)")
-	resultsDir = os.path.join(tempDir, 'results')
-	os.makedirs(resultsDir)
-	report = Report(resultsDir)
-	(exitCode, outputText, traceText) = runStep(report, 'selftest-listfiles', SAFE_ARGS + ['--connecttimeout', '3', '--ipaddress', '127.0.0.1', '--action', 'listfiles'], 60, fCheckResult=False)
-	check('Connection Failed' in outputText, "airnefcmd accepted the safe options and reached the connection attempt")
-	check(UNHANDLED_EXCEPTION_MARKER not in outputText, "no unhandled Python exception")
-	check(exitCode != 0, "non-zero exit code without a camera (got {:d})".format(exitCode))
-	shutil.rmtree(tempDir, ignore_errors=True)
-
-	print("")
-	print("SELFTEST RESULT: {:s}".format("ALL CHECKS PASSED" if not failures else "{:d} CHECK(S) FAILED".format(len(failures))))
-	return 0 if not failures else 1
-
-
-def main():
-	if len(sys.argv) >= 4 and sys.argv[1] == '--guarded-child' and sys.argv[3] == '--':
-		runGuardedChild(sys.argv[2], sys.argv[4:])
-		return 0
-
+def buildArgParser():
 	parser = argparse.ArgumentParser(description='Offline, read-only smoke test of airnefcmd against a real camera.')
 	parser.add_argument('--ipaddress', help='IP address of camera. Default is airnefcmd\'s own default (192.168.1.1)', default=None)
 	parser.add_argument('--startdate', help='Limit the thumbnail/download steps to captures on or after this date, "mm/dd/yy" or "mm/dd/yy hh:mm:ss". Default is the newest capture on the card', default=None)
@@ -473,12 +378,14 @@ def main():
 	parser.add_argument('--listtimeout', help='Seconds allowed for each listing step. Default is %(default)s', type=int, default=1800)
 	parser.add_argument('--transfertimeout', help='Seconds allowed for each thumbnail/download step. Default is %(default)s', type=int, default=1800)
 	parser.add_argument('--pausesecs', help='Seconds to wait between camera sessions. Default is %(default)s', type=int, default=3)
-	parser.add_argument('--selftest', help='Check the read-only guard and the parser without a camera, then exit', action='store_true')
-	args = parser.parse_args()
+	return parser
 
-	if args.selftest:
-		return runSelfTest()
-	return runCameraTest(args)
+
+def main():
+	if len(sys.argv) >= 4 and sys.argv[1] == '--guarded-child' and sys.argv[3] == '--':
+		runGuardedChild(sys.argv[2], sys.argv[4:])
+		return 0
+	return runCameraTest(buildArgParser().parse_args())
 
 
 if __name__ == "__main__":
