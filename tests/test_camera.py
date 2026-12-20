@@ -13,7 +13,11 @@ import camera_readonly_test as crt
 
 @pytest.mark.camera
 def test_camera_readonly_session(request, capsys):
-	args = crt.buildArgParser().parse_args(shlex.split(request.config.getoption('--camera-args')))
-	with capsys.disabled():
-		exitCode = crt.runCameraTest(args)
-	assert exitCode == 0, "camera checks failed - see SUMMARY.txt in the results directory printed above"
+    args = crt.buildArgParser().parse_args(
+        shlex.split(request.config.getoption("--camera-args"))
+    )
+    with capsys.disabled():
+        exitCode = crt.runCameraTest(args)
+    assert (
+        exitCode == 0
+    ), "camera checks failed - see SUMMARY.txt in the results directory printed above"

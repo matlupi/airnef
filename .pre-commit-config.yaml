@@ -1,0 +1,49 @@
+exclude: |
+  (?x)^(
+    six\.py|
+    docs/.*|
+    appresource/.*
+  )$
+
+repos:
+-   repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+    -   id: trailing-whitespace
+    -   id: end-of-file-fixer
+    -   id: check-case-conflict
+    -   id: check-executables-have-shebangs
+    -   id: check-shebang-scripts-are-executable
+    -   id: check-yaml
+-   repo: https://github.com/Lucas-C/pre-commit-hooks
+    rev: v1.5.6
+    hooks:
+    -   id: remove-tabs
+    -   id: remove-crlf
+-   repo: https://github.com/psf/black
+    rev: 26.12.0
+    hooks:
+    -   id: black
+        types_or: [python, pyi]
+        files: \.(py|pyw)$
+-   repo: https://github.com/codespell-project/codespell
+    rev: v2.4.3
+    hooks:
+    -   id: codespell
+        args: [--ignore-words-list=fo]
+-   repo: local
+    hooks:
+    -   id: pylint
+        name: pylint (errors only)
+        entry: pylint
+        language: python
+        additional_dependencies: [pylint==4.0.5, pytest==9.2.0]
+        files: \.(py|pyw)$
+        args: [--disable=all, '--enable=E,F', --score=n, "--init-hook=import sys; sys.path[:0] = ['.', 'tests']"]
+    -   id: pytest
+        name: pytest (offline suite)
+        entry: pytest -q
+        language: python
+        additional_dependencies: [pytest==9.2.0]
+        pass_filenames: false
+        always_run: true
