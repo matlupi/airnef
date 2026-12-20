@@ -36,12 +36,26 @@ jobs:
         SKIP: pytest
 
   pytest:
-    runs-on: ubuntu-latest
+    name: pytest (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # setup-python has no macOS or Windows builds of 3.11 after 3.11.9
+        include:
+        - os: ubuntu-latest
+          python-version: "3.11.15"
+        - os: macos-latest
+          python-version: "3.11.9"
+        - os: macos-26-intel
+          python-version: "3.11.9"
+        - os: windows-latest
+          python-version: "3.11.9"
     steps:
     - uses: actions/checkout@v7
     - uses: actions/setup-python@v7
       with:
-        python-version: ${{ env.PYTHON_VERSION }}
+        python-version: ${{ matrix.python-version }}
         cache: pip
         cache-dependency-path: requirements-dev.txt
     - run: pip install -r requirements-dev.txt
