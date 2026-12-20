@@ -1,3 +1,6 @@
+# Copyright (C) 2026, Matteo Lupi
+# This file is part of airnef and is licensed under GPL v3: http://www.gnu.org/licenses/gpl-3.0.html
+
 #
 # Regression checks for running the airnef sources on a current Python 3.
 #
