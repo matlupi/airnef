@@ -33,6 +33,12 @@ repos:
         args: [--ignore-words-list=fo]
 -   repo: local
     hooks:
+    -   id: upstream-copyright
+        name: upstream copyright notice kept
+        entry: 'Copyright \(C\) 2015, testcams\.com'
+        language: pygrep
+        args: [--negate]
+        files: ^(airnef\.pyw|airnefcmd\.py|airnefcmd_OSX_Frozen_Wrapper\.py|applog\.py|dlinkedlist\.py|mtpdef\.py|mtpwifi\.py|rename\.py|ssdp\.py|strutil\.py)$
     -   id: pylint
         name: pylint (errors only)
         entry: pylint
