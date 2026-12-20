@@ -33,6 +33,8 @@ from __future__ import division
 #
 import six
 
+# pylint cannot follow the conditional star imports below, so it reports every tkinter name
+# pylint: disable=used-before-assignment
 if six.PY2:
     from Tkinter import *
     from ScrolledText import *
@@ -344,7 +346,7 @@ def launchAirnefcmd(argStr):
     # display airnefcmd output
     #
     displayAirnefcmdOutput()
-    return _errno
+    return _errno  # pylint: disable=possibly-used-before-assignment
 
 
 #

@@ -37,8 +37,6 @@ class LinkedList:
                     objInList._prev = objIns
                     if objIns._prev == None:
                         self._head = objIns
-                    elif objIns._next == None:
-                        self._tail = tail
                     break
                 objInList = objInList._next
             if not objInList:
@@ -74,11 +72,11 @@ class LinkedList:
         return self._countObjs
 
     def dump(self):
-        obj = self.getHead()
+        obj = self.head()
         i = 0
         while obj:
             print("{:d}, {}: key={}".format(i, obj, obj._key))
-            obj = obj.getNext()
+            obj = obj.llNext()
             i += 1
 
 

@@ -401,7 +401,7 @@ class MtpObject(LinkedListObj):
                 # couldn't find next folder up. this shouldn't happen since we always pull down full directory tree for all objects
                 applog_d(
                     "genFullPathStr(): Unable to locate parent object for {:s}, parent=0x{:08x}".format(
-                        self.mtpObjectInfo.filename, objHandleDirectory
+                        self.mtpObjectInfo.filename, objHandleAncestorDirectory
                     )
                 )
                 return pathStr
@@ -1212,7 +1212,9 @@ def processCmdLine():
         except rename.GenerateReplacementNameException as e:
             applog_e(
                 'Error parsing downloadexec arg #{:d} "{:s}": {:s}'.format(
-                    argNumber + 1, arg, str(e)
+                    argNumber + 1,  # pylint: disable=used-before-assignment
+                    arg,
+                    str(e),
                 )
             )
             exitAfterCmdLineError(ERRNO_RENAME_ENGINE_PARSING_ERROR)
@@ -1741,7 +1743,7 @@ def startMtpSession():
     g.socketEvents = mtpwifi.openConnection(
         ipAddressStr, False, g.args["connecttimeout"], g.args["socketreadwritetimeout"]
     )
-    data = mtpwifi.sendInitEvents(g.socketEvents, g.sessionId)
+    mtpwifi.sendInitEvents(g.socketEvents, g.sessionId)
 
     #
     # send a probe request on the event socket (not sure why this
@@ -4243,7 +4245,10 @@ def printMtpObjectDirectoryListing():
         else:
             applog_i(
                 "{:s}  {:s} {:s} -> {:s}".format(
-                    timeStr, sizeStr, fullPathStr, dirAndFilenameAfterRename
+                    timeStr,
+                    sizeStr,
+                    fullPathStr,
+                    dirAndFilenameAfterRename,  # pylint: disable=possibly-used-before-assignment
                 )
             )
         totalBytesOfImagesInObjectsListed += (
