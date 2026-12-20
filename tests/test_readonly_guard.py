@@ -1,3 +1,6 @@
+# Copyright (C) 2026, Matteo Lupi
+# This file is part of airnef and is licensed under GPL v3: http://www.gnu.org/licenses/gpl-3.0.html
+
 #
 # Checks, without a camera, that the read-only guard used by the camera test
 # refuses every MTP operation that could change the camera.

@@ -12,6 +12,7 @@ A [template](#template) is available at the end with the different sections.
 - dev: `requirements-dev.txt` with pinned versions, `pytest.ini` and `.gitignore` for a reproducible venv
 - dev: pre-commit hooks for whitespace, black, codespell, pylint (errors only) and the offline test suite
 - dev: pre-commit check that the upstream copyright notice is kept in the original source files
+- dev: copyright and GPL v3 license header on the files under `tests/`, inserted by the pre-commit `insert-license` hook
 - CI: GitHub Actions workflow running the pre-commit hooks and the offline test suite
 - docs: `CONTRIBUTING.md` with development setup, checks and tests
 - docs: this changelog

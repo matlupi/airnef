@@ -42,6 +42,7 @@ pre-commit run --all-files
 | black | Formats Python code in place |
 | check-yaml, check-case-conflict, shebang checks | Reject malformed YAML, clashing file names and scripts whose shebang and executable bit disagree |
 | codespell | Rejects common spelling mistakes |
+| insert-license | Adds the copyright and GPL v3 license header from `.license_header.txt` to Python files under `tests/` that lack it |
 | upstream-copyright | Rejects a change that removes the original copyright notice from one of the upstream source files |
 | pylint | Rejects errors only (undefined names and similar), not style |
 | pytest | Runs the offline test suite |
