@@ -88,7 +88,7 @@ MTP_OP_Canon_GetDevicePropValue = 0x9127
 MTP_OP_Canon_SetDevicePropValue = 0x9110
 # Sony-unique codes
 MTP_OP_Sony_Set_Request = 0x9280  # unclear exactly what these are but they appear to be wrappers for Sony-unique commands contained within
-MTP_OP_Sony_Get_Request = 0x9281  # evey 'set' request must be followed by a 'get' request, otherwise camera returns busy for subsequent set requests
+MTP_OP_Sony_Get_Request = 0x9281  # every 'set' request must be followed by a 'get' request, otherwise camera returns busy for subsequent set requests
 
 MtpOpDescDictionary = {
     MTP_OP_GetDeviceInfo: "MTP_OP_GetDeviceInfo",
@@ -172,7 +172,7 @@ def getMtpOpDesc(mtpOp):
 
 #
 # not in the spec, but here are constants for the possible
-# data directions of MTP commands, plus a dictonary for a
+# data directions of MTP commands, plus a dictionary for a
 # quick lookup for the data direction for each OP
 #
 MTP_DATA_DIRECTION_NONE = 0
@@ -444,7 +444,7 @@ def getMtpStorageIdDesc(mtpStorageId):
 
 
 #
-# MTP object assocation types
+# MTP object association types
 #
 MTP_OBJASSOC_GenericFolder = 0x0001
 

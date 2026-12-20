@@ -42,19 +42,19 @@ SOCKET_TIMEOUT_READS_WRITES_DEFAULT = (
 # types of low-level PTP-TCP/IP commands that can be send
 # from Host -> Camera
 #
-MTP_TCPIP_REQ_INIT_CMD_REQ = 0x01  # "host introduction" is arbtirary name - don't know what undocumented PTP-TCP/IP spec calls it
-MTP_TCPIP_REQ_INIT_EVENTS = 0x03  # "init events" is arbtirary name - don't know what undocumented PTP-TCP/IP spec calls it
+MTP_TCPIP_REQ_INIT_CMD_REQ = 0x01  # "host introduction" is arbitrary name - don't know what undocumented PTP-TCP/IP spec calls it
+MTP_TCPIP_REQ_INIT_EVENTS = 0x03  # "init events" is arbitrary name - don't know what undocumented PTP-TCP/IP spec calls it
 MTP_TCPIP_REQ_PROBE = 0x0D  # "probe request"
 
 #
 # identifiers for types of payloads that can be sent
 # between Host <-> Camera
 #
-MTP_TCPIP_PAYLOAD_ID_CmdReq = 0x06  # "cmd req" is arbtirary name - don't know what undocumented PTP-TCP/IP spec calls it
-MTP_TCPIP_PAYLOAD_ID_CmdResponse = 0x07  # "cmd response" is arbtirary name - don't know what undocumented PTP-TCP/IP spec calls it
-MTP_TCPIP_PAYLOAD_ID_DataStart = 0x09  # "data start" is arbtirary name - don't know what undocumented PTP-TCP/IP spec calls it
-MTP_TCPIP_PAYLOAD_ID_DataPayload = 0x0A  # "data payload" is arbtirary name - don't know what undocumented PTP-TCP/IP spec calls it
-MTP_TCPIP_PAYLOAD_ID_DataPayloadLast = 0x0C  # "data payload last" is arbtirary name - don't know what undocumented PTP-TCP/IP spec calls it
+MTP_TCPIP_PAYLOAD_ID_CmdReq = 0x06  # "cmd req" is arbitrary name - don't know what undocumented PTP-TCP/IP spec calls it
+MTP_TCPIP_PAYLOAD_ID_CmdResponse = 0x07  # "cmd response" is arbitrary name - don't know what undocumented PTP-TCP/IP spec calls it
+MTP_TCPIP_PAYLOAD_ID_DataStart = 0x09  # "data start" is arbitrary name - don't know what undocumented PTP-TCP/IP spec calls it
+MTP_TCPIP_PAYLOAD_ID_DataPayload = 0x0A  # "data payload" is arbitrary name - don't know what undocumented PTP-TCP/IP spec calls it
+MTP_TCPIP_PAYLOAD_ID_DataPayloadLast = 0x0C  # "data payload last" is arbitrary name - don't know what undocumented PTP-TCP/IP spec calls it
 
 MTP_TCPIP_CmdReq_DataDir_CameraToHost_or_None = (
     0x1  # data direction is Camera -> Host or No Data

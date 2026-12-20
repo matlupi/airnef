@@ -73,9 +73,9 @@ SONY_UNQIUECMD_ENABLE_SAVING_PROCESS_CANCELLED_MSG = 0x00000004
 # custom errno from app
 #
 ERRNO_CAMERA_COMMUNICATION_FAILURE = 4000  # general communication error with camera
-ERRNO_CAMERA_UNEXPECTED_RESP_CODE = 4001  # an MTP request was successfully delivered but the camera responsed with response code that indicated failure
+ERRNO_CAMERA_UNEXPECTED_RESP_CODE = 4001  # an MTP request was successfully delivered but the camera responded with response code that indicated failure
 ERRNO_CAMERA_PROTOCOL_ERROR = 4002  # unexpected protocol event during PTP-IP exchange
-ERRNO_SONY_REALTIME_ENTER_RETRY_LOOP = 4003  # not an error or exit - for Sony realtime operaiton we simply return to the session retry loop after a transfer operation
+ERRNO_SONY_REALTIME_ENTER_RETRY_LOOP = 4003  # not an error or exit - for Sony realtime operation we simply return to the session retry loop after a transfer operation
 ERRNO_COULDNT_CONNECT_TO_CAMERA = 4004  # initial connection to camera was unsuccessful
 # place all errors for which app should bypass retry invocations here, between ERRNO_FIRST_CUSTOM_DONT_RETRY and ERRNO_LAST_CUSTOM_DONT_RETRY
 ERRNO_FIRST_CUSTOM_DONT_RETRY = 5000  # first custom errno that we trigger for which app should bypass any retry invocations
@@ -781,7 +781,7 @@ class ArgumentParserWithException(argparse.ArgumentParser):
 
 #
 # called when a command-line error is detected. shuts down the applog module
-# and then invokves sys.exit() with specified error code
+# and then invokes sys.exit() with specified error code
 #
 def exitAfterCmdLineError(errno):
     shutdownApplog()
@@ -801,7 +801,7 @@ def processCmdLine():
 
     #
     # note: if you add additional filter options/logic, go to realTimeCapture() to see if those options
-    # need to be overriden when we enter the realtime capture phase
+    # need to be overridden when we enter the realtime capture phase
     #
     parser = ArgumentParserWithException(
         fromfile_prefix_chars="!",
@@ -948,7 +948,7 @@ def processCmdLine():
     )
     parser.add_argument(
         "--downloadexec_extlist",
-        help="Type of files(s) by extension on wich to perform --downloadexec on. Default is all file types",
+        help="Type of files(s) by extension on which to perform --downloadexec on. Default is all file types",
         default=None,
         nargs="+",
         metavar="extension",
@@ -978,7 +978,7 @@ def processCmdLine():
         default="normal",
         required=False,
     )
-    # hidden args (because they wont be used often and will complicate users learning the command line - they are documented online)
+    # hidden args (because they won't be used often and will complicate users learning the command line - they are documented online)
     parser.add_argument(
         "--connecttimeout", help=argparse.SUPPRESS, type=int, default=10, required=False
     )
@@ -1159,7 +1159,7 @@ def processCmdLine():
     if os.path.exists(defaultArgFilename):
         sys.argv.insert(
             1, "!" + defaultArgFilename
-        )  # insert as first arg (past script name), so that the options in the file can still be overriden by user-entered cmd line options
+        )  # insert as first arg (past script name), so that the options in the file can still be overridden by user-entered cmd line options
 
     # perform the argparse
     try:
@@ -1286,7 +1286,7 @@ def processCmdLine():
 # Converts counted utf-16 MTP string to unicode string
 #
 def mtpCountedUtf16ToPythonUnicodeStr(data):
-    # format of string: first byte has character length of string inlcuding NULL (# bytes / 2)
+    # format of string: first byte has character length of string including NULL (# bytes / 2)
     if not data:
         return "", 0
     (utf16CharLenIncludingNull,) = struct.unpack("<B", data[0:1])
@@ -1596,7 +1596,7 @@ def convertGuidStrToLongs(guidHexStr):
 def getNumMtpObjects(storageId):
     #
     # note that Sony cameras require the optional parameters to MTP_OP_GetNumObjects - Canon/Nikon do not
-    # oddly a given Sony wont always reject the absence of the optional parameters
+    # oddly a given Sony won't always reject the absence of the optional parameters
     #
     mtpTcpCmdResult = mtpwifi.execMtpOp(
         g.socketPrimary, MTP_OP_GetNumObjects, struct.pack("<III", storageId, 0, 0)
@@ -1610,7 +1610,7 @@ def getNumMtpObjects(storageId):
 def getMtpObjectHandles(storageId):
     #
     # note that Sony cameras require the optional parameters to MTP_OP_GetObjectHandles - Canon/Nikon do not
-    # oddly a given Sony wont always reject the absence of the optional parameters
+    # oddly a given Sony won't always reject the absence of the optional parameters
     #
     mtpTcpCmdResult = mtpwifi.execMtpOp(
         g.socketPrimary, MTP_OP_GetObjectHandles, struct.pack("<III", storageId, 0, 0)
@@ -1745,7 +1745,7 @@ def startMtpSession():
 
     #
     # send a probe request on the event socket (not sure why this
-    # is reqiured but failing to do so will cause the MTP session
+    # is required but failing to do so will cause the MTP session
     # to hang unless I replace the probe with a one-second delay)
     #
     mtpwifi.sendProbeRequest(g.socketEvents)
@@ -2303,7 +2303,7 @@ def loadMtpObjectInfoCacheFromDisk():
             # whereas in all other cases on other platforms and OSX non-frozen this module runs as __main__. this v1.1 change causes
             # the OSX frozen app's picke load of the objcache to fail with an AttributeError, because the top-level module
             # associated with 'MtpObjectInfoCacheTuple' will be different (c__main__ vs cairnefcmd). one fix would be to move
-            # the defintion of 'MtpObjectInfoCacheTuple' into its own module, that way the module in the pickle data would be
+            # the definition of 'MtpObjectInfoCacheTuple' into its own module, that way the module in the pickle data would be
             # the same no matter how airnefcmd was run. the problem with this is that the pickle data wouldn't be backwards
             # compatible with v1.0, which is fine except v1.0 wasn't catching the 'AttributeError' exception for the pickle load,
             # which means it'll throw an uncaptured exception rather than gracefully discarding the cache and recreate it. for
@@ -2468,7 +2468,7 @@ def loadAndValidateMtpObjectInfoCacheFromDisk(objHandlesFromCameraList):
         return None
 
     #
-    # build a set of the camera's current object handles so that we can quickly do memebership
+    # build a set of the camera's current object handles so that we can quickly do membership
     # tests of our cached object handles for the directory entries we're checking. any miss
     # means that the cached directory handle we have is no longer present on the camera (or
     # less likely, the same card was moved to a different slot so that the encoded slot
@@ -2489,7 +2489,7 @@ def loadAndValidateMtpObjectInfoCacheFromDisk(objHandlesFromCameraList):
     #    to match up the object handles in the MTP_OP_GetObjectInfo loop to know which objects we have cached and thus
     #    don't have to fetch from the camera
     #
-    # The tasks are somewhat unrelated but I'm performing them in the same loop as an optimziation.
+    # The tasks are somewhat unrelated but I'm performing them in the same loop as an optimization.
     #
     bInvalidateCache = False
     cachedMtpObjectInfoListDict = {}
@@ -2601,7 +2601,7 @@ def createMtpObjectFromHandle(
     # endless-recursion detection
     #
     createMtpObjectStatsStruct.recursionNesting += 1
-    if createMtpObjectStatsStruct.recursionNesting >= 100:  # 100 is arbitary
+    if createMtpObjectStatsStruct.recursionNesting >= 100:  # 100 is arbitrary
         raise AssertionError(
             "Recursive loop detected while building directory tree createMtpObjectFromHandle()"
         )
@@ -2849,10 +2849,10 @@ def buildMtpObjects(fReportObjectTotals=True):
     #
     # serialized object list to file to cache it for future sessions. if we're using
     # a camera transfer list (user-selected files) don't update the cache if all the
-    # objects were satisified by the cache (otherwise we'd be overwriting the cache with
+    # objects were satisfied by the cache (otherwise we'd be overwriting the cache with
     # a smaller subset of the cache, throwing away all cached entries for objects not
     # on the transfer list) or if the number of objects in the transfer list is less
-    # than half the number of cache entries, otherwise again we'd be ovewriting the
+    # than half the number of cache entries, otherwise again we'd be overwriting the
     # cache with a smaller subset
     #
     countObjectsInCache = (
@@ -2904,7 +2904,7 @@ def generateUniqueFilename(origFilenameWithPath):
 
 #
 # prompts the user for a single-character selection (+enter),
-# only allowing characters specfied in validKeyList. check
+# only allowing characters specified in validKeyList. check
 # is case-insensitive.
 #
 def promptWithSingleKeyResponse(promptStr, validKeyListStr):
@@ -2916,7 +2916,7 @@ def promptWithSingleKeyResponse(promptStr, validKeyListStr):
 
 #
 # Open/create download history file for this camera. We use this file to track
-# which images we've alread downloaded in previous invocations, allowing the
+# which images we've already downloaded in previous invocations, allowing the
 # user to optionally skip these files for this or future invocations.
 #
 # The history file contains one line of text for every file downloaded. The text
@@ -2947,13 +2947,13 @@ def promptWithSingleKeyResponse(promptStr, validKeyListStr):
 # serving as the dictionary key and the 'addtional info area' serving as the value. Before downloading
 # a file we build the history key and additional area strings for this session and then do a membership
 # test of the key string against the dictionary we built from the history; if the keys match and
-# we've been instructed to skip matches for this session then we wont download the file. If those
+# we've been instructed to skip matches for this session then we won't download the file. If those
 # conditions aren't met then we do download the file and then use the built key/additional area strings
 # to generate the history event in the file.
 #
 # Some additional notes:
 #
-# I use 'localFilenameWithoutPath' insead of 'mtpObject.mtpObjectInfo.filename' so that we can
+# I use 'localFilenameWithoutPath' instead of 'mtpObject.mtpObjectInfo.filename' so that we can
 # track separate history for different types of downloads of the same file (full-sized, small thumbnail,
 # and large thumbnail).
 #
@@ -2976,7 +2976,7 @@ def loadDownloadHistory():
                 #
                 # user instructed clearing the history file. we'll delete the file but then recreate it to allow
                 # history to be generated for the files we download this session. since we're deleting the history
-                # file there wont be any history to use for this session, thus no files will be skipped this session
+                # file there won't be any history to use for this session, thus no files will be skipped this session
                 #
                 applog_v(
                     'Deleting download history file "{:s}" per user configuration'.format(
@@ -3006,7 +3006,7 @@ def loadDownloadHistory():
                 #
                 #       "{:s}".format(line[line.index("::::", 0)+4: line.rindex("\n")])
                 #       The line.index(":::", 0)+4 does the same pattern match performed on the key to find the same separator,
-                #       but this time adds 4 to the result to get the starting charactor position of the substring we're extracting.
+                #       but this time adds 4 to the result to get the starting character position of the substring we're extracting.
                 #       The ending character position of the substring is determined via line.rindex("\n"), which finds the newline
                 #
                 #   Note that both index() and rindex() throw an exception if their substring searches fail - we catch this
@@ -3021,7 +3021,7 @@ def loadDownloadHistory():
                             )
                             for line in f
                         }
-                    # succesfully loaded history
+                    # successfully loaded history
                     downloadHistoryDict = downloadHistoryDict_Temp
                     applog_v(
                         'Download history file "{:s}" loaded - {:d} entries'.format(
@@ -3352,7 +3352,7 @@ def doDownloadExec(renameDict, mtpObject):
             if "notildereplacement" not in g.args["downloadexec_options"]:
                 #
                 # replace all tildes with dashes, to support passing arguments with leading - or --.
-                # this mechanism must be used because any leading - or -- is intepreted by
+                # this mechanism must be used because any leading - or -- is interpreted by
                 # argparse as an argument to ourselves
                 #
                 if (
@@ -3511,13 +3511,13 @@ def downloadMtpFileObjects_DownloadProgressCallback(
 # MTP start session and back to this routine to retrieve the portion of the file we have
 # left to download via MTP_OP_GetPartialObject.
 #
-# It later occured to me that the issue might be specific to Nikon's implementation of
+# It later occurred to me that the issue might be specific to Nikon's implementation of
 # MTP_OP_GetObject, as it appeared the camera's erratic behavior was related to how large
 # the object was - JPEGs were fine but larger NEFs should issues and very large MOV
 # files were the worst. It seemed the camera has some type of memory leak associated with
 # the command, perhaps committing internal resources to the entire file rather than to each
 # payload piece. So I experimented with transfers that relied solely MTP_OP_GetPartialObject,
-# using varoius tranfers sizes, and confirmed my suspicion - there's a bug in Nikon's firmware
+# using various transfers sizes, and confirmed my suspicion - there's a bug in Nikon's firmware
 # related to large transfers, both from the atomic MTP_OP_GetObject request and also
 # large MTP_OP_GetPartialObject requests. Based on these results I rewrote this method
 # to use only MTP_OP_GetPartialObject and with smaller transfer sizes and all the erratic
@@ -3526,7 +3526,7 @@ def downloadMtpFileObjects_DownloadProgressCallback(
 # same performance as the latter, and actually much better when you consider that we didn't
 # have to go through time-consuming connection tear-downs and re-establishment cycles. On
 # both my D7200 and J4 I see approx 2.3 MB/s of sustained xfer performance on the adhoc wifi
-# conneciton when the camera is next to the computer.
+# connection when the camera is next to the computer.
 #
 # Resolving the transfer issue meant that all the retry logic I originally put in was now
 # unnecessary. Rather than take it out I decided it best to leave it in place, to support
@@ -3554,7 +3554,7 @@ def downloadMtpFileObjects(firstMtpObjectToDownload=None):
     # filenameAfterRename - Filename after optionally renaming it using the rename engine (if user used --filenamespec). If
     # the rename engine was not used then filenameAfterRename == filenameWithObjTypeSuffixBeforeRename
     #
-    # dirAfterRename - Directory name generated optionally genreated if using the rename engine (if user used --filenamespec). If
+    # dirAfterRename - Directory name generated optionally generated if using the rename engine (if user used --filenamespec). If
     # the rename engine was not used then dirAfterRename == g.args['outputpath'] only
     #
     # localFilenameWithoutPath - Filename actually used to store downloaded image locally. It's set to filenameAfterRename plus
@@ -3708,7 +3708,7 @@ def downloadMtpFileObjects(firstMtpObjectToDownload=None):
                 )
             )
             g.dlstats.countFilesSkippedDueToDownloadHistory += 1
-            mtpObject.setAsDownloadedThisSession()  # mark as downloaded so it wont be re-evaluated on subsequent scans
+            mtpObject.setAsDownloadedThisSession()  # mark as downloaded so it won't be re-evaluated on subsequent scans
             continue
 
         #
@@ -4080,7 +4080,7 @@ def downloadMtpFileObjects(firstMtpObjectToDownload=None):
 
             #
             # mark the file as downloaded. this means any exception that occurs
-            # in logic after marking the download complete wont trigger a re-download
+            # in logic after marking the download complete won't trigger a re-download
             # on a subsequent invocation of this routine. as such, be careful where
             # any future logic is place relative to this sentinel
             #
@@ -4374,7 +4374,7 @@ def setCameraDateTime(timeEpoch=0):
 # to epoch time. note that this conversion involves using the system's
 # local time configuration including time zone and DST setting, so
 # if the camera has those elements configured differently then the
-# converted time wont match up
+# converted time won't match up
 #
 def mtpTimeStrToEpoch(mtpDateTimeStr):
     if len(mtpDateTimeStr) != 15 or mtpDateTimeStr[8] != "T":
@@ -4396,7 +4396,7 @@ def getCameraDateTime():
 
 
 #
-# sychronizes the camera's time to the system's time if they're off more than the
+# synchronizes the camera's time to the system's time if they're off more than the
 # configured allowable delta
 #
 def syncCameraDateTimeIfNecessary():
@@ -4407,16 +4407,16 @@ def syncCameraDateTimeIfNecessary():
 
     if (
         g.cameraMake != CAMERA_MAKE_CANON
-    ):  # we don't suppor retriving current time on Canon bodies, so we always set it unconditionally
+    ):  # we don't support retrieving current time on Canon bodies, so we always set it unconditionally
 
         if MTP_DeviceProp_DateTime not in g.mtpDeviceInfo.devicePropertiesSupportedSet:
-            applog_v("Camera does not support synching clock")
+            applog_v("Camera does not support syncing clock")
             return
 
         cameraCurrentTimeEpoch = getCameraDateTime()
         if not cameraCurrentTimeEpoch:
             applog_w(
-                "Unable to obtain camera's time to decide if clock synching is required"
+                "Unable to obtain camera's time to decide if clock syncing is required"
             )
             return
 
@@ -4625,7 +4625,7 @@ def realTimeCapture_MtpObjPollingMethod():
     # of polling the object count is that it'll miss the case of the user
     # deleting an image in the camera and then taking another, which
     # will result in a non-changing object count if both events occur between
-    # our polling inteval. so we're going to use the objlist polling method
+    # our polling interval. so we're going to use the objlist polling method
     # instead, but I've left in the numobjs polling method just in case the
     # objlist method causes problems for some cameras (method selectable via
     # a command-line argument). during development I timed both methods on
@@ -4640,9 +4640,9 @@ def realTimeCapture_MtpObjPollingMethod():
     #
     # for the initial full object list we use the list obtained by
     # the most recent invocation of buildMtpObjects(). using that list
-    # gurantees we wont miss any images taken between the interval of
+    # guarantees we won't miss any images taken between the interval of
     # the most recent build/download sequence. note that this initial
-    # full object list will be empty for realtime-only configuraitons
+    # full object list will be empty for realtime-only configurations
     # and this is the first invocation of the realtime phase - in this
     # case we simply download the list now (no risk of missing images
     # because the user hasn't been told we're ready for realtime until
@@ -4772,7 +4772,7 @@ def realTimeCapture_MtpObjPollingMethod():
 # we implement an offline method where the user selecitvely goes
 # back into 'Send to Computer' mode whenever he wants to transfer
 # images he's taken. To trigger this we'll do a sys.exit() here
-# with a retryable exit code, which will execute the usualy Sony-sleep
+# with a retryable exit code, which will execute the usually Sony-sleep
 # end session logic but then re-enter the retry loop.
 #
 def realTimeCapture_SonyExitMethod():
@@ -4837,7 +4837,7 @@ def realTimeCapture():
 def appMain():
 
     if not hasattr(appMain, "lastConnectErrMsg"):
-        appMain.lastConnectErrMsg = ""  # static var to track last connect err msg to allow supressing reporting while waiting for connection across retries
+        appMain.lastConnectErrMsg = ""  # static var to track last connect err msg to allow suppressing reporting while waiting for connection across retries
 
     bSessionStarted = False
     bAttemptCloseSessionAtTermination = False
@@ -4929,9 +4929,9 @@ def appMain():
                     # buildMtpObjects() retrieved all objects from the camera, including those captured
                     # before the user launched airnefcmd. to exclude those files we set the capture date
                     # filter to our app's launch time. rather than permanently keeping this capture date
-                    # filter in place for realtime operation we only set while perfomring downloadMtpFileObjects();
+                    # filter in place for realtime operation we only set while performing downloadMtpFileObjects();
                     # that way we're only sensitive to camera vs system time skew during the recovery
-                    # downloads (such as for camera models we don't support synching the clock to). the
+                    # downloads (such as for camera models we don't support syncing the clock to). the
                     # launch-time capture date filter will be removed by realTimeCapture()
                     #
                     changeCaptureDateFilterToAppStartTime()
@@ -4997,7 +4997,7 @@ def appMain():
             return (e.errno, True)
         else:
             # socket.timeout doesn't define errno. use errno.ETIMEDOUT. also in case the
-            # other socket excpetions don't place an errno either
+            # other socket exceptions don't place an errno either
             return (errno.ETIMEDOUT, True)
     except IOError as e:
         applog_e("IOError: " + str(e))

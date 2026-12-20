@@ -42,7 +42,7 @@ class GlobalVarsStruct:
         self.isOSX = None  # True if we're runnong on an OSX platform
         self.appDir = None  # directory where script is located. this path is used to store all metadata files, in case script is run in different working directory
         self.appDataDir = None  # directory where we keep app metadata
-        self.appResourceDir = None  # directory where we keep app resources (read-only files needed by app, self.appDir + "resouce")
+        self.appResourceDir = None  # directory where we keep app resources (read-only files needed by app, self.appDir + "resource")
 
 
 #
@@ -62,7 +62,7 @@ def createHackFileForAirnefCommunication(filename, data=None):
 
 
 #
-# deletes file, ignorning any errors
+# deletes file, ignoring any errors
 #
 def deleteFileIgnoreErrors(filename):
     try:

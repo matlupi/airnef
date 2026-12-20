@@ -35,7 +35,7 @@ SSDP_TYPE_RESPONSE = 3  # "HTTP/1.1"
 #
 # discover() flags
 #
-SSDP_DISCOVERF_CREATE_EXTRA_SOCKET_FOR_HOSTNAME_IF = 0x00000001  # Windows SSDP discovery service workaround - create additional socket and set mutlicast IF to local hostname
+SSDP_DISCOVERF_CREATE_EXTRA_SOCKET_FOR_HOSTNAME_IF = 0x00000001  # Windows SSDP discovery service workaround - create additional socket and set multicast IF to local hostname
 SSDP_DISCOVERF_USE_TTL_31 = 0x00000002  # by default we use a TTL of 1 for our SSDP M-SEARCH broadcasts. this options changes it to 31 for wider reach
 SSDP_DISCOVERF_ENABLE_MULTICAST_RX_ON_PRIMARY_SOCKET = (
     0x00000100  # enable multicast listening on the primary socket
@@ -146,7 +146,7 @@ def discover(
     #
     # The workaround is to create an additional socket (Windows only) and set its explicit multicast IF to the IP address associated
     # with the local hostname (default interface). I also provided the ability for additional sockets to be created that listen
-    # on specific interfaces (additionalMulticastInterfacesList paramter)
+    # on specific interfaces (additionalMulticastInterfacesList parameter)
     #
 
     group = ("239.255.255.250", 1900)

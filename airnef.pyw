@@ -16,7 +16,7 @@
 # note001 - The Tkinter implementation on OSX has a behavior/bug where it doesn't vertically
 # center the image specified for a button if the button also has text. (it horizontally centers
 # but not vertically). This makes the button look ugly for ipady because all the padding
-# goes to the bottom instead of being evenly distributed. I work arond this by massaging
+# goes to the bottom instead of being evenly distributed. I work around this by massaging
 # the padding when we're running on iOSX
 #
 #############################################################################
@@ -140,7 +140,7 @@ class GlobalVarsStruct:
         self.isFrozen = None  # True if we're running in a pyintaller frozen environment (ie, built as an executable)
         self.appDir = None  # directory where script is located. this path is used to store all metadata files, in case script is run in different working directory
         self.appDataDir = None  # directory where we keep app metadata
-        self.appResourceDir = None  # directory where we keep app resources (read-only files needed by app, self.appDir + "resouce")
+        self.appResourceDir = None  # directory where we keep app resources (read-only files needed by app, self.appDir + "resource")
         self.app = None  # reference to main Application class
 
 
@@ -258,7 +258,7 @@ def osxFrozenWorkaround_LaunchAirnefcmdWrapper(argStr):
     )
 
     #
-    # make sure the wraper launched by checking the notify-start file was created by the wrapper.
+    # make sure the wrapper launched by checking the notify-start file was created by the wrapper.
     # this is to make sure we don't sit forever on systems where for some reasons the workaround
     # via the wrapper is not functioning properly
     #
@@ -297,7 +297,7 @@ def createArgListFromArgStr(argStr):
 def launchAirnefcmd(argStr):
 
     #
-    # launch airnefcmd and wait for its comletion
+    # launch airnefcmd and wait for its completion
     #
     print("Launching airnefcmd with args: ", argStr)
     try:
@@ -675,7 +675,7 @@ class Application(Frame):
         # is to inform the user about a faster way to accomplish an action, we might
         # wait until the 5th time the user performs the action before presenting the
         # tip. That way the user gets to use the program/action for a bit before being
-        # bombarded with a bunch of tips. once the occurence threshold has been reached
+        # bombarded with a bunch of tips. once the occurrence threshold has been reached
         # the tip will be presented to the user and the record of the presentation will
         # be saved in appConfigDict so that the tip is never presented again
         #
@@ -689,7 +689,7 @@ class Application(Frame):
         if tipReference in quickTipsDict:
             # we've previously evaluated this tip before
             if quickTipsDict[tipReference] >= numOccurrencesBeforePresentingTip:
-                #  tip previously reached its occurence threshold and has already been presented to user
+                #  tip previously reached its occurrence threshold and has already been presented to user
                 return
             quickTipsDict[tipReference] = (
                 quickTipsDict[tipReference] + 1
@@ -927,7 +927,7 @@ class Application(Frame):
         )
         del outputDirList[
             32:
-        ]  # limit size of dir history to 32 elements, otherwise it can get unwieldly)
+        ]  # limit size of dir history to 32 elements, otherwise it can get unwieldy)
         self.appConfigDict["outputdir_history"] = outputDirList
 
     def changeDownloadDirectory_ButtonClick(self):
@@ -1382,7 +1382,7 @@ class Application(Frame):
             if (not fileExtList) and (not fileExtMore):
                 tkMessageBox.showwarning(
                     "Selection Issue",
-                    "At least one file type must be checked/entered, otherwise there wont be anything to download :)",
+                    "At least one file type must be checked/entered, otherwise there won't be anything to download :)",
                 )
                 return
 

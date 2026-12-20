@@ -239,7 +239,7 @@ def performRename(formatString, parmsDict):
         )  # advance past specifier in preparation for next loop iteration
 
         #
-        # extract specifier to do replacment insertion. example specifier formats:
+        # extract specifier to do replacement insertion. example specifier formats:
         #   @filename@          - Filename
         #   @filename:0:2@      - Filename, characters 0 through 1
         #   @filename:4:@       - Filename, characters 4 through end

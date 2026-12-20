@@ -166,7 +166,7 @@ def hexdump(data, bytesPerField=1, includeASCII=1):
                 if endingOffsetThisFieldInLine < 16:
                     # final line is a partial line. pad with spaces to
                     # fill out area that would normally contain hex
-                    # values before start ASCII dump seciton
+                    # values before start ASCII dump section
                     fieldsNotPrintedInFinalLine = (
                         16 - endingOffsetThisFieldInLine
                     ) * bytesPerField
