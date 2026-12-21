@@ -66,6 +66,7 @@ pytest
 This needs no camera and no network, and takes less than a second.
 It checks that every source file compiles without warnings on Python 3, and that the camera test's read-only guard refuses every MTP operation that is not on its allowlist.
 It also checks how the graphical front end splits its option string into the argument list for `airnefcmd.py`.
+It checks as well that no source file refers to a global name that is not defined, which pylint cannot see behind the tkinter star imports.
 
 ### Camera test
 
