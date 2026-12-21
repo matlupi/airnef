@@ -54,6 +54,7 @@ import subprocess
 import os
 import errno
 import platform
+import re
 import json
 import datetime
 import signal

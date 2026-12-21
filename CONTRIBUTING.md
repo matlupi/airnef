@@ -26,6 +26,7 @@ pre-commit install
 
 The program itself has no third-party dependencies.
 `requirements-dev.txt` only contains pytest, pre-commit and what they depend on, with exact versions.
+`colorama` is listed for Windows only, where pytest depends on it.
 
 ## Checks
 
@@ -52,7 +53,10 @@ Review the change, stage it and commit again.
 
 `six.py`, `docs/` and `appresource/` are third-party or binary content and are excluded from all hooks.
 
+`.gitattributes` makes git check out text files with LF line endings on every system, Windows included.
+
 The same hooks and tests run on GitHub Actions for every pull request, see [.github/workflows/ci.yml](.github/workflows/ci.yml).
+The hooks run on Linux, and the offline test suite runs on Linux, macOS (Apple Silicon and Intel) and Windows.
 
 ## Tests
 
@@ -64,6 +68,8 @@ pytest
 
 This needs no camera and no network, and takes less than a second.
 It checks that every source file compiles without warnings on Python 3, and that the camera test's read-only guard refuses every MTP operation that is not on its allowlist.
+It also checks how the graphical front end splits its option string into the argument list for `airnefcmd.py`.
+It checks as well that no source file refers to a global name that is not defined, which pylint cannot see behind the tkinter star imports.
 
 ### Camera test
 
@@ -112,6 +118,6 @@ Any other operation is refused before it is sent and the test fails.
 These are good places to start:
 
 - Python 3.12 and later fail at start-up, because the bundled `six` 1.9.0 does not support their import system.
-- The graphical front end has no tests.
+- The graphical front end is only tested for how it splits its option string, and none of its windows are exercised.
 - The offline suite does not exercise `airnefcmd.py` beyond argument parsing and a failed connection, so most of its logic is only covered by the camera test.
 - Canon and Sony cameras, Windows and Linux have not been tested in this fork.
