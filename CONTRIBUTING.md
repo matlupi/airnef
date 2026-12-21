@@ -52,6 +52,8 @@ Review the change, stage it and commit again.
 
 `six.py`, `docs/` and `appresource/` are third-party or binary content and are excluded from all hooks.
 
+`.gitattributes` makes git check out text files with LF line endings on every system, Windows included.
+
 The same hooks and tests run on GitHub Actions for every pull request, see [.github/workflows/ci.yml](.github/workflows/ci.yml).
 The hooks run on Linux, and the offline test suite runs on Linux, macOS (Apple Silicon and Intel) and Windows.
 
