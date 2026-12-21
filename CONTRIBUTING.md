@@ -26,6 +26,7 @@ pre-commit install
 
 The program itself has no third-party dependencies.
 `requirements-dev.txt` only contains pytest, pre-commit and what they depend on, with exact versions.
+`colorama` is listed for Windows only, where pytest depends on it.
 
 ## Checks
 

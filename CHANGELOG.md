@@ -12,6 +12,7 @@ A [template](#template) is available at the end with the different sections.
 - tests: regression test for how the GUI splits its option string into the `airnefcmd` argument list
 - tests: check that no source file refers to an undefined global name
 - dev: `requirements-dev.txt` with pinned versions, `pytest.ini` and `.gitignore` for a reproducible venv
+- dev: `colorama` pinned in `requirements-dev.txt` for Windows, where pytest depends on it
 - dev: pre-commit hooks for whitespace, black, codespell, pylint (errors only) and the offline test suite
 - dev: pre-commit check that the upstream copyright notice is kept in the original source files
 - dev: `.gitattributes` so that git checks out text files with LF line endings on every system
